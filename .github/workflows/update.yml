@@ -23,6 +23,10 @@ jobs:
           python pipeline/fetch.py
           python pipeline/build.py
           python pipeline/analyze.py
+      - name: Dashboard mit neuen Daten im Browser testen
+        run: |
+          pip install playwright pytest
+          python -m pytest -q tests
       - name: Ergebnis committen
         run: |
           git config user.name "github-actions[bot]"
