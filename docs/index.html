@@ -5,93 +5,135 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Wirtschaft und Wahlen – Dashboard | David Trieu</title>
 <meta name="description" content="Wie hängen DAX, MSCI World, Arbeitslosigkeit und Inflation mit den Bundestagsumfragen zusammen? Interaktives Dashboard mit Python-Datenpipeline.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Inter+Tight:wght@500;600;650&display=swap" rel="stylesheet">
 <script src="chart.umd.min.js"></script>
 <style>
-:root{--bg:#f6f7f9;--card:#fff;--ink:#1c2430;--muted:#5b6675;--line:#e3e7ec;--accent:#0b6e99}
-*{box-sizing:border-box}body{margin:0;font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
-header{background:#14202e;color:#fff;padding:32px 20px 58px}header .in,main{max-width:1100px;margin:0 auto}
-h1{margin:0 0 6px;font-size:28px}header p{margin:0;color:#b9c4d0;max-width:760px}
-header a{color:#8fd3f4}main{padding:20px}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:-38px 0 18px}
-.kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
-.kpi b{display:block;font-size:22px}.kpi span{color:var(--muted);font-size:13px}
-section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin-bottom:18px}
-h2{margin:0 0 4px;font-size:19px}.sub{color:var(--muted);margin:0 0 12px;font-size:14px}
-.ctl{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px}select,button{font:inherit;padding:5px 9px;border:1px solid var(--line);border-radius:7px;background:#fff}
-button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
-.box{position:relative;height:360px}
-table{border-collapse:collapse;width:100%;font-size:14px}th,td{padding:7px 9px;border-bottom:1px solid var(--line);text-align:right}th:first-child,td:first-child{text-align:left}
-td.c{font-variant-numeric:tabular-nums}
-.note{background:#eef6fa;border-left:3px solid var(--accent);padding:9px 12px;border-radius:6px;font-size:14px;margin-top:12px}
-footer{color:var(--muted);font-size:13px;text-align:center;padding:10px 20px 30px}
+:root{--bg:#fff;--alt:#f5f6f7;--ink:#12151b;--mute:#5d636e;--line:#e4e6ea;--soft:#eef0f2;--red:#d1141f;--blue:#2f5d8a}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:15.5px/1.6 Inter,system-ui,sans-serif;font-feature-settings:"cv11","ss01";-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;margin:0;letter-spacing:-.02em}
+a{color:inherit;text-decoration-color:color-mix(in srgb,currentColor 35%,transparent);text-underline-offset:3px}
+a:hover{color:var(--red);text-decoration-color:var(--red)}
+:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.w{max-width:1180px;margin:0 auto;padding:0 24px}
+.bar{border-bottom:1px solid var(--line)}
+.bar .w{display:flex;align-items:center;gap:20px;height:56px;font-size:14.5px}
+.bar .home{font-family:"Inter Tight";font-weight:600;font-size:16px;text-decoration:none;margin-right:auto}
+.bar a{text-decoration:none;color:var(--mute)}.bar a.home{color:var(--ink)}.bar a:hover{color:var(--red)}
+.hero{padding:72px 0 8px}
+.hero .what{color:var(--red);font-weight:600;font-size:15px;margin:0 0 14px}
+.hero h1{font-size:clamp(36px,5.6vw,68px);line-height:1.02;font-weight:650;letter-spacing:-.028em;max-width:16ch}
+.hero .lead{font-size:clamp(17px,1.6vw,19px);color:var(--mute);max-width:40em;margin:24px 0 0}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));border-top:1px solid var(--ink);margin:56px 0 0}
+.figs .kpi{padding:16px 20px 18px 0;border-right:1px solid var(--line);margin-right:20px}
+.figs .kpi:last-child{border-right:0}
+.kpi b{display:block;font-family:"Inter Tight";font-weight:600;font-size:clamp(24px,2.6vw,32px);line-height:1.1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.figs .kpi b{color:var(--red)}
+.kpi span{display:block;color:var(--mute);font-size:13.5px;margin-top:4px}
+.cells{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:0 28px;margin:0 0 24px}
+.cells .kpi{border-top:1px solid var(--line);padding:12px 0 14px}
+.cells .kpi b{font-size:22px}
+section.blk{padding:64px 0;border-top:1px solid var(--line);scroll-margin-top:56px}
+section.blk:first-of-type{border-top:0}
+.hd{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:12px 40px;margin-bottom:28px;align-items:baseline}
+.hd h2{font-size:clamp(24px,2.6vw,32px);font-weight:600;line-height:1.15}
+.hd p{margin:0;color:var(--mute);max-width:62ch}
+h3{font-size:17px;font-weight:600;margin:0 0 6px}
+.sub{color:var(--mute);margin:0 0 14px;font-size:14.5px;max-width:70ch}
+.ctl{display:flex;gap:10px 14px;flex-wrap:wrap;align-items:center;margin-bottom:20px;font-size:14.5px;color:var(--mute)}
+select,input{font:inherit;font-size:14.5px;color:var(--ink);background:var(--bg);border:1px solid #cfd3d9;border-radius:6px;height:38px;padding:0 12px}
+select{appearance:none;padding-right:34px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%235d636e' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 12px center}
+select:hover,input:hover{border-color:var(--ink)}
+.seg{display:inline-flex;background:var(--soft);border-radius:8px;padding:3px}
+.seg button{font:inherit;font-size:14px;font-weight:500;border:0;background:none;color:var(--mute);height:32px;padding:0 14px;border-radius:6px;cursor:pointer}
+.seg button.on{background:var(--bg);color:var(--ink);box-shadow:0 1px 2px rgba(18,21,27,.12),0 0 0 1px rgba(18,21,27,.06)}
+.box{position:relative;height:380px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:48px}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}
+th{font-weight:500;color:var(--mute);font-size:13.5px;border-bottom-color:var(--ink)}
+th:first-child,td:first-child{text-align:left;padding-left:0}
+.note{border-left:2px solid var(--red);padding:2px 0 2px 16px;margin-top:22px;max-width:75ch}
+.scroll{max-height:360px;overflow:auto}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:8px}
+code{font-size:.92em;background:var(--soft);padding:1px 5px;border-radius:4px}
+footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px}
+footer .w{display:flex;gap:20px;flex-wrap:wrap;justify-content:space-between;padding-top:28px;padding-bottom:40px}
+@media(max-width:820px){.hd,.grid2{grid-template-columns:1fr}.hero{padding-top:44px}section.blk{padding:48px 0}.box{height:320px}.bar .hide{display:none}.figs{grid-template-columns:1fr 1fr}.figs .kpi{border-right:0;margin-right:0;border-bottom:1px solid var(--line)}nav.sec .flt{margin-left:0;flex-wrap:wrap}nav.sec select{min-width:86px}#fAera{max-width:none;width:100%}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+td.c{transition:background .2s}#tKorr{table-layout:fixed}#tKorr th:first-child{width:22%}
 </style>
 </head>
 <body>
-<header><div class="in">
+<div class="bar"><div class="w"><a class="home" href="https://david-trieu.github.io">David Trieu</a><a class="hide" href="#verlauf">Verlauf</a><a class="hide" href="#korrelation">Korrelationen</a><a class="hide" href="#modell">Prognose</a><a href="https://github.com/David-Trieu/wirtschaft-und-wahlen">Code auf GitHub</a></div></div>
+<header class="hero"><div class="w">
+<p class="what">Datenprojekt mit Python, DuckDB und scikit-learn</p>
 <h1>Der Einfluss der Wirtschaft auf das Wahlverhalten</h1>
-<p>Hängen Börsenkurse, Arbeitslosigkeit und Inflation mit den Umfragewerten der Parteien zusammen? Eine Python-Datenpipeline lädt die Daten automatisch aus offenen Quellen, speichert sie in einem Sternschema und wertet sie aus. Ursprünglich ein Data-Warehouse-Projekt in Power BI (Note 1,0) von <a href="https://david-trieu.github.io">David Trieu</a>.</p>
+<p class="lead">Hängen Börsenkurse, Arbeitslosigkeit und Inflation mit den Umfragewerten der Parteien zusammen? Eine Python-Pipeline lädt die Daten jede Woche aus offenen Quellen, speichert sie in einem Sternschema und wertet sie aus. Entstanden aus einem Data-Warehouse-Projekt in Power BI (Note 1,0).</p>
+<div class="figs" id="kpis"></div>
 </div></header>
-<main>
-<div class="kpis" id="kpis"></div>
+<main class="w">
 
-<section>
-<h2>Umfragen und Wirtschaft im Verlauf</h2>
-<p class="sub">Monatsdurchschnitt aller Bundestagsumfragen. Parteien in der Legende ein- und ausblenden, rechts eine Wirtschaftskennzahl dazulegen.</p>
-<div class="ctl"><label>Kennzahl rechts: <select id="selF"></select></label></div>
-<div class="box"><canvas id="cVerlauf"></canvas></div>
+<section class="blk" id="verlauf">
+<div class="hd"><h2>Umfragen und Wirtschaft im Verlauf</h2><p>Monatsdurchschnitt aller Bundestagsumfragen. Parteien in der Legende ein- und ausblenden und rechts eine Wirtschaftskennzahl dazulegen.</p></div>
+<div class="ctl"><label for="selF">Kennzahl rechts</label><select id="selF"></select></div>
+<div class="box" style="height:440px"><canvas id="cVerlauf"></canvas></div>
 </section>
 
-<section>
-<h2>Korrelationen</h2>
-<p class="sub">Pearson-Korrelation zwischen Umfragewert und Kennzahl. „Niveau“ vergleicht die Werte selbst (wie in der Power-BI-Arbeit), „Veränderung“ vergleicht die monatlichen Veränderungen und ist strenger, weil gemeinsame Trends herausfallen.</p>
-<div class="ctl"><button id="bNiveau" class="on">Niveau</button><button id="bVer">Veränderung</button></div>
+<section class="blk" id="korrelation">
+<div class="hd"><h2>Korrelationen</h2><p>Pearson-Korrelation zwischen Umfragewert und Kennzahl. „Niveau“ vergleicht die Werte selbst, wie in der Power-BI-Arbeit. „Veränderung“ vergleicht die monatlichen Veränderungen und ist strenger, weil gemeinsame Trends herausfallen.</p></div>
+<div class="ctl"><div class="seg"><button id="bNiveau" class="on">Niveau</button><button id="bVer">Veränderung</button></div></div>
 <table id="tKorr"></table>
 <div class="note" id="noteKorr"></div>
 </section>
 
-<section>
-<h2>Zeitversatz</h2>
-<p class="sub">Korrelation zwischen einer Veränderung der Kennzahl in einem Monat und der Veränderung der Umfragewerte 0 bis 6 Monate später.</p>
-<div class="ctl"><select id="selZP"></select><select id="selZF"></select></div>
+<section class="blk">
+<div class="hd"><h2>Zeitversatz</h2><p>Korrelation zwischen einer Veränderung der Kennzahl in einem Monat und der Veränderung der Umfragewerte null bis sechs Monate später.</p></div>
+<div class="ctl"><select id="selZP" aria-label="Partei"></select><select id="selZF" aria-label="Kennzahl"></select></div>
 <div class="box" style="height:300px"><canvas id="cZeit"></canvas></div>
 </section>
 
-<section>
-<h2>Umfragen nach Marktlage</h2>
-<p class="sub">Durchschnittliche Veränderung in Prozentpunkten in Monaten, in denen der DAX um mehr als 2 % gestiegen, gefallen oder ungefähr gleich geblieben ist.</p>
-<div class="box" style="height:320px"><canvas id="cMarkt"></canvas></div>
+<section class="blk">
+<div class="hd"><h2>Umfragen nach Marktlage</h2><p>Durchschnittliche Veränderung in Prozentpunkten in Monaten, in denen der DAX um mehr als 2 % gestiegen, gefallen oder ungefähr gleich geblieben ist.</p></div>
+<div class="box" style="height:340px"><canvas id="cMarkt"></canvas></div>
 </section>
 
-<section>
-<h2>Kann man Umfragen aus Wirtschaftsdaten vorhersagen?</h2>
-<p class="sub">Ein Ridge-Regressionsmodell (scikit-learn) sagt die Veränderung im nächsten Monat aus DAX, MSCI World, Arbeitslosigkeit, Inflation und der letzten Veränderung voraus. Bewertet mit zeitlicher Kreuzvalidierung gegen die einfache Annahme „nichts ändert sich“.</p>
-<table id="tModell"></table>
+<section class="blk" id="modell">
+<div class="hd"><h2>Lassen sich Umfragen aus Wirtschaftsdaten vorhersagen?</h2><p>Ein Ridge-Regressionsmodell (scikit-learn) sagt die Veränderung im nächsten Monat aus DAX, MSCI World, Arbeitslosigkeit, Inflation und der letzten Veränderung voraus. Bewertet mit zeitlicher Kreuzvalidierung gegen die Annahme, dass sich nichts ändert.</p></div>
+<div class="scroll" style="max-height:none;overflow-x:auto"><table id="tModell"></table></div>
 <div class="note" id="noteModell"></div>
 </section>
 
-<section>
-<h2>Methodik</h2>
-<p class="sub" style="margin:0">Quellen: Umfragen von <a href="https://dawum.de">dawum.de</a> (ODC-ODbL), Kurse von DAX und MSCI World über Yahoo Finance, Arbeitslosenquote und Inflation (HVPI) für Deutschland von Eurostat. Die Pipeline (Python, DuckDB, pandas, scikit-learn) läuft wöchentlich automatisch über GitHub Actions. Korrelation bedeutet keinen ursächlichen Zusammenhang. Code und Sternschema: <a id="repo" href="https://github.com/David-Trieu/wirtschaft-und-wahlen">GitHub</a>.</p>
+<section class="blk">
+<div class="hd"><h2>Methodik</h2><p>Quellen: Umfragen von <a href="https://dawum.de">dawum.de</a> (ODC-ODbL), Kurse von DAX und MSCI World über Yahoo Finance, Arbeitslosenquote und Inflation (HVPI) für Deutschland von Eurostat. Die Pipeline (Python, DuckDB, pandas, scikit-learn) läuft jede Woche automatisch über GitHub Actions. Korrelation bedeutet keinen ursächlichen Zusammenhang. Code und Sternschema liegen auf <a id="repo" href="https://github.com/David-Trieu/wirtschaft-und-wahlen">GitHub</a>.</p></div>
 </section>
 </main>
-<footer id="foot"></footer>
+<footer><div class="w"><span id="foot"></span><a href="https://david-trieu.github.io">Weitere Projekte von David Trieu</a></div></footer>
 <script>
-const FARBE={"CDU/CSU":"#222222","AfD":"#009ee0","SPD":"#e3000f","Grüne":"#1aa037","Linke":"#be3075","BSW":"#792351","FDP":"#e0b800","Sonstige":"#9aa3ad"};
+Chart.defaults.locale="de-DE";Chart.defaults.font.family='Inter,system-ui,sans-serif';Chart.defaults.font.size=12.5;Chart.defaults.color="#5d636e";Chart.defaults.borderColor="#eceef1";
+Chart.defaults.maintainAspectRatio=false;Chart.defaults.animation.duration=350;
+Chart.defaults.plugins.legend.align="start";Chart.defaults.plugins.legend.labels.boxWidth=10;Chart.defaults.plugins.legend.labels.boxHeight=10;Chart.defaults.plugins.legend.labels.padding=16;Chart.defaults.plugins.legend.labels.color="#12151b";
+Object.assign(Chart.defaults.plugins.tooltip,{backgroundColor:"#12151b",padding:10,cornerRadius:6,boxPadding:4,titleFont:{weight:"600"}});
+Chart.defaults.elements.bar.borderRadius=2;Chart.defaults.elements.line.borderWidth=1.75;Chart.defaults.elements.point.radius=0;
+Chart.defaults.set("scales.category",{grid:{display:false},border:{color:"#12151b"}});Chart.defaults.set("scales.linear",{border:{display:false}});
+const FARBE={"CDU/CSU":"#12151b","AfD":"#009ee0","SPD":"#e3000f","Grüne":"#1aa037","Linke":"#be3075","BSW":"#792351","FDP":"#e0b800","Sonstige":"#9aa3ad"};
 const NAME={"DAX":"DAX","MSCI World":"MSCI World","arbeitslosenquote":"Arbeitslosenquote","inflation":"Inflation"};
 const f=(v,d=2)=>v==null?"–":v.toLocaleString("de-DE",{minimumFractionDigits:d,maximumFractionDigits:d});
-const farbe=v=>{if(v==null)return"#fff";const a=Math.min(Math.abs(v),1)*.75;return v>0?`rgba(11,110,153,${a})`:`rgba(200,70,50,${a})`};
-fetch("data.json").then(r=>r.json()).then(D=>{
+const farbe=v=>{if(v==null)return"";const a=Math.min(Math.abs(v),1)*.85;return`background:${v>0?`rgba(47,93,138,${a})`:`rgba(209,20,31,${a*.85})`};color:${Math.abs(v)>.55?"#fff":"inherit"}`};
+document.fonts.ready.then(()=>fetch("data.json")).then(r=>r.json()).then(D=>{
  const P=D.parteien,F=D.faktoren;
  document.getElementById("kpis").innerHTML=[[D.anzahl_umfragen.toLocaleString("de-DE"),"Bundestagsumfragen"],[D.monate.length,"Monate ("+D.zeitraum.join(" bis ")+")"],[P.length,"Parteien"],[new Date(D.stand).toLocaleDateString("de-DE"),"Datenstand"]].map(([b,s])=>`<div class="kpi"><b>${b}</b><span>${s}</span></div>`).join("");
- document.getElementById("foot").textContent="Datenstand "+new Date(D.stand).toLocaleDateString("de-DE")+" · automatisch aktualisiert";
+ document.getElementById("foot").textContent="Datenstand "+new Date(D.stand).toLocaleDateString("de-DE")+", wird wöchentlich automatisch aktualisiert";
  // Verlauf
  const selF=document.getElementById("selF");selF.innerHTML=F.map(x=>`<option value="${x}">${NAME[x]}</option>`).join("");
- const ds=P.map(p=>({label:p,data:D.reihen[p],borderColor:FARBE[p],backgroundColor:FARBE[p],pointRadius:0,borderWidth:2,yAxisID:"y",spanGaps:true}));
- ds.push({label:"DAX",data:D.reihen.DAX,borderColor:"#888",borderDash:[5,4],pointRadius:0,borderWidth:1.5,yAxisID:"y2"});
- const cV=new Chart(document.getElementById("cVerlauf"),{type:"line",data:{labels:D.monate,datasets:ds},options:{maintainAspectRatio:false,interaction:{mode:"index",intersect:false},scales:{y:{title:{display:true,text:"Umfrage in %"}},y2:{position:"right",grid:{drawOnChartArea:false},title:{display:true,text:"DAX"}}},plugins:{tooltip:{callbacks:{label:c=>`${c.dataset.label}: ${f(c.parsed.y,1)}`}}}}});
+ const ds=P.map(p=>({label:p,data:D.reihen[p],borderColor:FARBE[p],backgroundColor:FARBE[p],pointRadius:0,borderWidth:1.75,yAxisID:"y",spanGaps:true}));
+ ds.push({label:"DAX",data:D.reihen.DAX,borderColor:"#8a919c",borderDash:[4,4],pointRadius:0,borderWidth:1.5,yAxisID:"y2"});
+ const cV=new Chart(document.getElementById("cVerlauf"),{type:"line",data:{labels:D.monate,datasets:ds},options:{maintainAspectRatio:false,interaction:{mode:"index",intersect:false},scales:{x:{ticks:{autoSkip:false,maxRotation:0,callback:(v,i)=>D.monate[i].endsWith("-01")?D.monate[i].slice(0,4):""}},y:{title:{display:true,text:"Umfrage in %"}},y2:{position:"right",grid:{drawOnChartArea:false},title:{display:true,text:"DAX"}}},plugins:{tooltip:{callbacks:{label:c=>`${c.dataset.label}: ${f(c.parsed.y,1)}`}}}}});
  selF.onchange=()=>{const x=selF.value,d=cV.data.datasets.at(-1);d.label=NAME[x];d.data=D.reihen[x];cV.options.scales.y2.title.text=NAME[x]+(x.length>12||x=="inflation"?" in %":"");cV.update()};
  // Korrelation
- const tab=m=>{const K=D.korrelation[m];document.getElementById("tKorr").innerHTML="<tr><th>Partei</th>"+F.map(x=>`<th>${NAME[x]}</th>`).join("")+"</tr>"+P.map(p=>`<tr><td><b style="color:${FARBE[p]}">●</b> ${p}</td>`+F.map(x=>`<td class="c" style="background:${farbe(K[p][x])}">${f(K[p][x])}</td>`).join("")+"</tr>").join("");
+ const tab=m=>{const K=D.korrelation[m];document.getElementById("tKorr").innerHTML="<tr><th>Partei</th>"+F.map(x=>`<th>${NAME[x]}</th>`).join("")+"</tr>"+P.map(p=>`<tr><td><span class="dot" style="background:${FARBE[p]}"></span>${p}</td>`+F.map(x=>`<td class="c" style="${farbe(K[p][x])}">${f(K[p][x])}</td>`).join("")+"</tr>").join("");
   const best=P.map(p=>[p,K[p].DAX]).filter(x=>x[1]!=null).sort((a,b)=>b[1]-a[1]);
   document.getElementById("noteKorr").innerHTML=m=="niveau"?`Auf Niveau-Ebene hängt <b>${best[0][0]}</b> am stärksten positiv mit dem DAX zusammen (${f(best[0][1])}), <b>${best.at(-1)[0]}</b> am stärksten negativ (${f(best.at(-1)[1])}). Ein Teil davon sind gemeinsame Trends über die Jahre.`:`Bei den monatlichen Veränderungen sind die Zusammenhänge fast alle schwach (größter Betrag: ${f(Math.max(...P.flatMap(p=>F.map(x=>Math.abs(K[p][x]||0)))))}). Kurzfristig bewegen sich Börse und Umfragen also weitgehend unabhängig.`;
   document.getElementById("bNiveau").className=m=="niveau"?"on":"";document.getElementById("bVer").className=m=="veraenderung"?"on":""};
@@ -100,13 +142,13 @@ fetch("data.json").then(r=>r.json()).then(D=>{
  const sP=document.getElementById("selZP"),sF=document.getElementById("selZF");
  sP.innerHTML=P.map(p=>`<option>${p}</option>`).join("");sF.innerHTML=F.map(x=>`<option value="${x}">${NAME[x]}</option>`).join("");
  const cZ=new Chart(document.getElementById("cZeit"),{type:"bar",data:{labels:[0,1,2,3,4,5,6].map(l=>l+" Mon."),datasets:[{data:[],backgroundColor:[]}]},options:{maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{min:-.5,max:.5,title:{display:true,text:"Korrelation"}}}}});
- const zu=()=>{const v=D.zeitversatz[sP.value][sF.value];cZ.data.datasets[0].data=v;cZ.data.datasets[0].backgroundColor=v.map(x=>x>0?"#0b6e99":"#c84632");cZ.update()};sP.onchange=sF.onchange=zu;zu();
+ const zu=()=>{const v=D.zeitversatz[sP.value][sF.value];cZ.data.datasets[0].data=v;cZ.data.datasets[0].backgroundColor=v.map(x=>x>0?"#2f5d8a":"#d1141f");cZ.update()};sP.onchange=sF.onchange=zu;zu();
  // Marktlage
  const L=Object.keys(D.marktlage.werte);
  new Chart(document.getElementById("cMarkt"),{type:"bar",data:{labels:L.map(l=>`${l} (${D.marktlage.anzahl_monate[l]} Mon.)`),datasets:P.map(p=>({label:p,data:L.map(l=>D.marktlage.werte[l][p]??null),backgroundColor:FARBE[p]}))},options:{maintainAspectRatio:false,scales:{y:{title:{display:true,text:"Ø Veränderung in Prozentpunkten"}}}}});
  // Modell
  const M=D.modell,MP=Object.keys(M);
- document.getElementById("tModell").innerHTML="<tr><th>Partei</th><th>Aktuell</th><th>Prognose Veränderung nächster Monat</th><th>Fehler Modell</th><th>Fehler „keine Änderung“</th><th>Besser um</th></tr>"+MP.map(p=>`<tr><td><b style="color:${FARBE[p]}">●</b> ${p}</td><td>${f(M[p].aktuell,1)} %</td><td>${M[p].prognose_naechster_monat>0?"+":""}${f(M[p].prognose_naechster_monat)} Pkt.</td><td>${f(M[p].mae_modell)}</td><td>${f(M[p].mae_naiv)}</td><td style="color:${M[p].verbesserung_prozent>0?"#1a7f37":"#c84632"}">${f(M[p].verbesserung_prozent,1)} %</td></tr>`).join("");
+ document.getElementById("tModell").innerHTML="<tr><th>Partei</th><th>Aktuell</th><th>Prognose Veränderung nächster Monat</th><th>Fehler Modell</th><th>Fehler „keine Änderung“</th><th>Besser um</th></tr>"+MP.map(p=>`<tr><td><span class="dot" style="background:${FARBE[p]}"></span>${p}</td><td>${f(M[p].aktuell,1)} %</td><td>${M[p].prognose_naechster_monat>0?"+":""}${f(M[p].prognose_naechster_monat)} Pkt.</td><td>${f(M[p].mae_modell)}</td><td>${f(M[p].mae_naiv)}</td><td style="color:${M[p].verbesserung_prozent>0?"#1a7f37":"#d1141f"}">${f(M[p].verbesserung_prozent,1)} %</td></tr>`).join("");
  const besser=MP.filter(p=>M[p].verbesserung_prozent>0);
  document.getElementById("noteModell").innerHTML=`Ergebnis: Das Modell schlägt die naive Annahme nur bei ${besser.length} von ${MP.length} Parteien${besser.length?" ("+besser.join(", ")+")":""}. Wirtschaftsdaten allein erklären die kurzfristige Bewegung der Umfragen also kaum. Politische Ereignisse, Personen und Themen wiegen schwerer. Fehler = mittlere absolute Abweichung in Prozentpunkten.`;
 });
