@@ -14,7 +14,7 @@ Das Projekt ist im Sommersemester 2025 als Einzelarbeit im Fach Data Warehouse a
 
 | | Studienprojekt | Diese Version |
 |---|---|---|
-| Werkzeug | Power BI Desktop | Python, DuckDB, pandas, scikit-learn, Chart.js |
+| Werkzeuge | Exasol, SQL, Power BI | Python, DuckDB, pandas, scikit-learn, Chart.js |
 | Daten | einmaliger Import | wöchentliches Update über GitHub Actions |
 | Konjunktur | Börsenindizes | zusätzlich Arbeitslosenquote und Inflation (Eurostat) |
 | Analyse | Korrelation der Niveaus, Marktlage | zusätzlich Veränderungen, Zeitversatz und Vorhersagemodell |
